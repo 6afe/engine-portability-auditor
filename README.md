@@ -22,7 +22,10 @@ npx engine-portability-auditor scan ./MyGame --target unity --json > report.json
 npx engine-portability-auditor scan ./MyGame --target godot --plan        # AI/engineer task plan
 npx engine-portability-auditor scan ./MyGame --target godot --out-dir ./port-audit
 # writes report.json + report.md + task-plan.md
+npx engine-portability-auditor scan ./MyGame --target godot --max-hours 200   # CI gate: exit 3 if likely effort > 200h
 ```
+
+Exit codes: `0` ok, `1` scan error, `2` bad arguments, `3` effort gate (`--max-hours`) exceeded.
 
 ## Library
 
@@ -39,6 +42,8 @@ console.log(report.summary.estimatedEffortHours); // { low, likely, high }
 
 The JSON report contains the full item inventory with per-file classification, reasons, API evidence and effort hours — suitable for feeding to an AI coding agent together with the generated task plan (`--plan`), which is phased: decisions → impossible items → manual rebuilds → assisted translation → asset import → verification.
 
+TypeScript types ship with the package (`src/index.d.ts`).
+
 ## How detection works
 
 - **Unity**: `ProjectSettings/ProjectVersion.txt`, `Assets/`, `.unity`/`.prefab`, C# using `UnityEngine`.
@@ -51,6 +56,7 @@ The JSON report contains the full item inventory with per-file classification, r
 This is **heuristic static analysis**, not a converter and not a quote:
 
 - No code is executed; binary scenes/places (`.rbxl`, `.scn`) are flagged for manual rebuild, not parsed.
+- API patterns are scoped to the detected source engine, and commented-out code is ignored (`//`, `/* */`, `#`, `--`, `--[[ ]]`).
 - Regex API detection can miss aliased/dynamic calls and can false-positive on comments or strings.
 - Effort hours are planning ballparks derived from file/line counts and API hits. Playtesting, art rework, store/platform submission and backend hosting are excluded.
 - A clean report does not mean the port is trivial — it means no *known* blockers were found statically.

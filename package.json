@@ -1,1 +1,49 @@
-{"author":"6afe","bin":{"engine-portability-auditor":"./bin/cli.js"},"dependencies":{},"description":"Audit how hard a Unity, Godot or Roblox project is to port: engine detection, script/scene/asset/shader inventory, per-file portability classification with evidence, effort estimate, JSON + Markdown report and an AI task plan.","engines":{"node":">=18"},"exports":{".":{"import":"./src/index.mjs","require":"./src/index.js"}},"files":["src","bin","examples","README.md","LICENSE"],"keywords":["unity","godot","roblox","porting","game-engine","audit","migration"],"license":"MIT","main":"./src/index.js","name":"engine-portability-auditor","scripts":{"demo":"node ./bin/cli.js scan ./examples/unity-sample --target godot --md","test":"node --test"},"type":"commonjs","version":"1.0.0"}
+{
+  "author": "6afe",
+  "bin": {
+    "engine-portability-auditor": "./bin/cli.js"
+  },
+  "dependencies": {},
+  "description": "Audit how hard a Unity, Godot or Roblox project is to port: engine detection, script/scene/asset/shader inventory, per-file portability classification with evidence, effort estimate, JSON + Markdown report and an AI task plan.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "require": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "bin",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "unity",
+    "godot",
+    "roblox",
+    "porting",
+    "game-engine",
+    "audit",
+    "migration"
+  ],
+  "license": "MIT",
+  "main": "./src/index.js",
+  "name": "engine-portability-auditor",
+  "scripts": {
+    "demo": "node ./bin/cli.js scan ./examples/unity-sample --target godot --md",
+    "test": "node --test"
+  },
+  "type": "commonjs",
+  "version": "1.1.0",
+  "types": "./src/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/6afe/engine-portability-auditor.git"
+  }
+}

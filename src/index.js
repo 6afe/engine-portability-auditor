@@ -20,37 +20,73 @@ const BINARY_SCENE_EXTS = new Set(['.rbxl', '.rbxm', '.scn']);
 
 // domain, regex, classification when moving to a *different* engine, note
 const API_PATTERNS = [
-  ['physics', /\b(Rigidbody(?:2D)?|Physics(?:2D)?|CharacterController|Collider(?:2D)?|RaycastHit)\b/, 'assisted', 'Physics concepts map across engines, but solver settings, layers and callbacks must be re-tuned.'],
-  ['physics', /\b(RigidBody2D|RigidBody3D|CharacterBody2D|CharacterBody3D|Area2D|Area3D|CollisionShape2D|CollisionShape3D)\b/, 'assisted', 'Godot physics bodies have rough equivalents elsewhere; collision layers/masks need remapping.'],
-  ['physics', /\b(BodyVelocity|BodyForce|LinearVelocity|AngularVelocity|AlignPosition|Workspace\.Gravity|game\.Workspace)\b/, 'assisted', 'Roblox physics movers/constraints need re-implementation with the target physics system.'],
-  ['ui', /\b(Canvas|RectTransform|UnityEngine\.UI|TextMeshPro|TMP_Text|Button|Image)\b/, 'assisted', 'UI hierarchy can be recreated, but layout/anchoring semantics differ per engine.'],
-  ['ui', /\b(Control|CanvasLayer|VBoxContainer|HBoxContainer|TextureRect|Label)\b/, 'assisted', 'Godot Control layout maps conceptually, not 1:1, to Unity Canvas or Roblox GuiObjects.'],
-  ['ui', /\b(ScreenGui|Frame|TextLabel|TextButton|ImageLabel|UDim2|GuiObject)\b/, 'assisted', 'Roblox GUI tree must be rebuilt in the target UI system; scale/offset sizing differs.'],
-  ['networking', /\b(NetworkBehaviour|NetworkManager|Photon|Mirror|Netcode|ClientRpc|ServerRpc|NetworkVariable)\b/, 'manual', 'Networking topology, authority model and replication must be redesigned for the target.'],
-  ['networking', /\b(MultiplayerPeer|ENetMultiplayerPeer|rpc\(|@rpc|MultiplayerSynchronizer)\b/, 'manual', 'Godot RPC/multiplayer design does not transfer directly; redesign authority and replication.'],
-  ['networking', /\b(RemoteEvent|RemoteFunction|FireServer|FireClient|FireAllClients|InvokeServer|OnServerEvent)\b/, 'manual', 'Roblox remotes assume Roblox client/server trust model; redesign networking and validation.'],
-  ['input', /\b(Input\.GetKey|Input\.GetAxis|UnityEngine\.InputSystem|Keyboard\.current|Gamepad\.current)\b/, 'assisted', 'Input actions can be remapped; device handling and rebinding UI need rework.'],
-  ['input', /\b(Input\.is_action|InputEvent|_input\(|_unhandled_input)\b/, 'assisted', 'Godot input actions map to target action systems with remapping work.'],
-  ['input', /\b(UserInputService|ContextActionService|InputBegan|InputEnded)\b/, 'assisted', 'Roblox input services need equivalents plus touch/gamepad re-testing.'],
-  ['audio', /\b(AudioSource|AudioClip|AudioMixer)\b/, 'assisted', 'Audio clips port; mixer/routing and spatialisation settings must be recreated.'],
-  ['audio', /\b(AudioStreamPlayer|AudioStreamPlayer2D|AudioStreamPlayer3D|AudioServer)\b/, 'assisted', 'Audio buses/players need recreation in the target mixer model.'],
-  ['audio', /\b(SoundService|SoundGroup|\bSound\b.*PlaybackSpeed)\b/, 'assisted', 'Roblox Sound properties map roughly; groups/effects need recreation.'],
-  ['animation', /\b(Animator|AnimationClip|RuntimeAnimatorController|PlayableDirector|Timeline)\b/, 'manual', 'Animation state machines/blend trees rarely convert automatically; expect manual rebuild.'],
-  ['animation', /\b(AnimationPlayer|AnimationTree|AnimationNodeStateMachine)\b/, 'manual', 'Godot animation trees/players need manual rebuild in the target.'],
-  ['animation', /\b(Animator|AnimationTrack|Humanoid|Motor6D|KeyframeSequence)\b/, 'manual', 'Roblox rigs (Motor6D/Humanoid) and animations need retargeting/rebuild.'],
-  ['rendering', /\b(ShaderGraph|UniversalRenderPipeline|HDRenderPipeline|GraphicsSettings|LightProbe|ReflectionProbe)\b/, 'manual', 'Render pipeline features, probes and post-processing must be rebuilt and re-lit.'],
-  ['rendering', /\b(WorldEnvironment|VoxelGI|LightmapGI|GPUParticles2D|GPUParticles3D)\b/, 'manual', 'GI, environment and particle systems need manual recreation.'],
-  ['rendering', /\b(Lighting|Atmosphere|Sky|PostEffect|BloomEffect|ColorCorrectionEffect)\b/, 'manual', 'Roblox Lighting/effects have no direct equivalent; scene must be re-lit.'],
-  ['storage', /\b(PlayerPrefs|Application\.persistentDataPath|ES3|SaveGame)\b/, 'assisted', 'Save data format can be kept, but storage backend and migration must be rewritten.'],
-  ['storage', /\b(FileAccess|DirAccess|ConfigFile|user:\/\/)\b/, 'assisted', 'Godot user:// storage maps to target save paths with migration work.'],
-  ['storage', /\b(DataStoreService|GetDataStore|UpdateAsync|SetAsync|MemoryStoreService)\b/, 'manual', 'Roblox DataStores are platform-hosted; you must build/host your own backend and migrate data.'],
-  ['platform', /\b(Steamworks|SteamManager|GooglePlayGames|GameCenter|UnityPurchasing|IAP|AdMob|Firebase)\b/, 'manual', 'Platform SDKs/IAP/ads need target-specific integration and store reconfiguration.'],
-  ['platform', /\b(MarketplaceService|TeleportService|BadgeService|PolicyService|Players\.LocalPlayer)\b/, 'impossible', 'Roblox platform services (economy, teleports, badges, identity) have no equivalent off-platform; the feature must be replaced or dropped.'],
-  ['platform', /\b(OS\.has_feature|DisplayServer|JavaScriptBridge)\b/, 'manual', 'Godot platform bridges need target-specific replacements.'],
-  ['engine-api', /\b(using UnityEngine|MonoBehaviour|GameObject|Transform|SerializeField|Instantiate\(|Destroy\()\b/, 'assisted', 'Core Unity API usage requires systematic translation to target node/component model.'],
-  ['engine-api', /\b(extends Node|extends Node2D|extends Node3D|@export|@onready|get_node\(|\$[A-Za-z_])\b/, 'assisted', 'Godot node/scene-tree idioms require translation to the target component model.'],
-  ['engine-api', /\b(game:GetService|Instance\.new|script\.Parent|WaitForChild|FindFirstChild|require\(game)\b/, 'assisted', 'Roblox instance-tree idioms require translation to the target scene/component model.'],
+  ['physics', /\b(Rigidbody(?:2D)?|Physics(?:2D)?|CharacterController|Collider(?:2D)?|RaycastHit)\b/, 'assisted', 'Physics concepts map across engines, but solver settings, layers and callbacks must be re-tuned.', ['unity']],
+  ['physics', /\b(RigidBody2D|RigidBody3D|CharacterBody2D|CharacterBody3D|Area2D|Area3D|CollisionShape2D|CollisionShape3D)\b/, 'assisted', 'Godot physics bodies have rough equivalents elsewhere; collision layers/masks need remapping.', ['godot']],
+  ['physics', /\b(BodyVelocity|BodyForce|LinearVelocity|AngularVelocity|AlignPosition|Workspace\.Gravity|game\.Workspace)\b/, 'assisted', 'Roblox physics movers/constraints need re-implementation with the target physics system.', ['roblox']],
+  ['ui', /\b(Canvas|RectTransform|UnityEngine\.UI|TextMeshPro|TMP_Text|Button|Image)\b/, 'assisted', 'UI hierarchy can be recreated, but layout/anchoring semantics differ per engine.', ['unity']],
+  ['ui', /\b(Control|CanvasLayer|VBoxContainer|HBoxContainer|TextureRect|Label)\b/, 'assisted', 'Godot Control layout maps conceptually, not 1:1, to Unity Canvas or Roblox GuiObjects.', ['godot']],
+  ['ui', /\b(ScreenGui|Frame|TextLabel|TextButton|ImageLabel|UDim2|GuiObject)\b/, 'assisted', 'Roblox GUI tree must be rebuilt in the target UI system; scale/offset sizing differs.', ['roblox']],
+  ['networking', /\b(NetworkBehaviour|NetworkManager|Photon|Mirror|Netcode|ClientRpc|ServerRpc|NetworkVariable)\b/, 'manual', 'Networking topology, authority model and replication must be redesigned for the target.', ['unity']],
+  ['networking', /(?:\b(?:MultiplayerPeer|ENetMultiplayerPeer|MultiplayerSynchronizer)\b|\brpc\s*\(|@rpc\b)/, 'manual', 'Godot RPC/multiplayer design does not transfer directly; redesign authority and replication.', ['godot']],
+  ['networking', /\b(RemoteEvent|RemoteFunction|FireServer|FireClient|FireAllClients|InvokeServer|OnServerEvent)\b/, 'manual', 'Roblox remotes assume Roblox client/server trust model; redesign networking and validation.', ['roblox']],
+  ['input', /\b(Input\.GetKey|Input\.GetAxis|UnityEngine\.InputSystem|Keyboard\.current|Gamepad\.current)\b/, 'assisted', 'Input actions can be remapped; device handling and rebinding UI need rework.', ['unity']],
+  ['input', /\b(?:Input\.is_action\w*|InputEvent\w*|_input\s*\(|_unhandled_input\w*)/, 'assisted', 'Godot input actions map to target action systems with remapping work.', ['godot']],
+  ['input', /\b(UserInputService|ContextActionService|InputBegan|InputEnded)\b/, 'assisted', 'Roblox input services need equivalents plus touch/gamepad re-testing.', ['roblox']],
+  ['audio', /\b(AudioSource|AudioClip|AudioMixer)\b/, 'assisted', 'Audio clips port; mixer/routing and spatialisation settings must be recreated.', ['unity']],
+  ['audio', /\b(AudioStreamPlayer|AudioStreamPlayer2D|AudioStreamPlayer3D|AudioServer)\b/, 'assisted', 'Audio buses/players need recreation in the target mixer model.', ['godot']],
+  ['audio', /\b(SoundService|SoundGroup|\bSound\b.*PlaybackSpeed)\b/, 'assisted', 'Roblox Sound properties map roughly; groups/effects need recreation.', ['roblox']],
+  ['animation', /\b(Animator|AnimationClip|RuntimeAnimatorController|PlayableDirector|Timeline)\b/, 'manual', 'Animation state machines/blend trees rarely convert automatically; expect manual rebuild.', ['unity']],
+  ['animation', /\b(AnimationPlayer|AnimationTree|AnimationNodeStateMachine)\b/, 'manual', 'Godot animation trees/players need manual rebuild in the target.', ['godot']],
+  ['animation', /\b(Animator|AnimationTrack|Humanoid|Motor6D|KeyframeSequence)\b/, 'manual', 'Roblox rigs (Motor6D/Humanoid) and animations need retargeting/rebuild.', ['roblox']],
+  ['rendering', /\b(ShaderGraph|UniversalRenderPipeline|HDRenderPipeline|GraphicsSettings|LightProbe|ReflectionProbe)\b/, 'manual', 'Render pipeline features, probes and post-processing must be rebuilt and re-lit.', ['unity']],
+  ['rendering', /\b(WorldEnvironment|VoxelGI|LightmapGI|GPUParticles2D|GPUParticles3D)\b/, 'manual', 'GI, environment and particle systems need manual recreation.', ['godot']],
+  ['rendering', /\b(Lighting|Atmosphere|Sky|PostEffect|BloomEffect|ColorCorrectionEffect)\b/, 'manual', 'Roblox Lighting/effects have no direct equivalent; scene must be re-lit.', ['roblox']],
+  ['storage', /\b(PlayerPrefs|Application\.persistentDataPath|ES3|SaveGame)\b/, 'assisted', 'Save data format can be kept, but storage backend and migration must be rewritten.', ['unity']],
+  ['storage', /(?:\b(?:FileAccess|DirAccess|ConfigFile)\b|user:\/\/)/, 'assisted', 'Godot user:// storage maps to target save paths with migration work.', ['godot']],
+  ['storage', /\b(DataStoreService|GetDataStore|UpdateAsync|SetAsync|MemoryStoreService)\b/, 'manual', 'Roblox DataStores are platform-hosted; you must build/host your own backend and migrate data.', ['roblox']],
+  ['platform', /\b(Steamworks|SteamManager|GooglePlayGames|GameCenter|UnityPurchasing|IAP|AdMob|Firebase)\b/, 'manual', 'Platform SDKs/IAP/ads need target-specific integration and store reconfiguration.', ['unity', 'godot']],
+  ['platform', /\b(MarketplaceService|TeleportService|BadgeService|PolicyService|Players\.LocalPlayer)\b/, 'impossible', 'Roblox platform services (economy, teleports, badges, identity) have no equivalent off-platform; the feature must be replaced or dropped.', ['roblox']],
+  ['platform', /\b(OS\.has_feature|DisplayServer|JavaScriptBridge)\b/, 'manual', 'Godot platform bridges need target-specific replacements.', ['godot']],
+  ['engine-api', /(?:\b(?:using UnityEngine|MonoBehaviour|GameObject|Transform|SerializeField)\b|\b(?:Instantiate|Destroy)\s*\()/, 'assisted', 'Core Unity API usage requires systematic translation to target node/component model.', ['unity']],
+  ['engine-api', /(?:\bextends\s+(?:Node|Node2D|Node3D|Control|CharacterBody\w*|RigidBody\w*)\b|@export\b|@onready\b|\bget_node\s*\(|\$\"?[A-Za-z_])/, 'assisted', 'Godot node/scene-tree idioms require translation to the target component model.', ['godot']],
+  ['engine-api', /(?:\b(?:game:GetService|Instance\.new|script\.Parent|WaitForChild|FindFirstChild)\b|\brequire\s*\(\s*game)/, 'assisted', 'Roblox instance-tree idioms require translation to the target scene/component model.', ['roblox']],
 ];
+
+const LINE_COMMENT = { '.cs': '//', '.js': '//', '.ts': '//', '.gd': '#', '.lua': '--', '.luau': '--' };
+
+/**
+ * Blank out comments (keeping line numbers and string contents) so API patterns
+ * do not match commented-out code. Strings are respected, so `"http://x"` is safe.
+ */
+function stripComments(text, ext) {
+  const lc = LINE_COMMENT[ext];
+  if (!lc) return text;
+  const block = lc === '//' ? ['/*', '*/'] : lc === '--' ? ['--[[', ']]'] : null;
+  let out = ''; let i = 0; let quote = null;
+  const n = text.length;
+  while (i < n) {
+    const c = text[i];
+    if (quote) {
+      out += c;
+      if (c === '\\' && i + 1 < n) { out += text[i + 1]; i += 2; continue; }
+      if (c === quote || c === '\n') quote = null;
+      i++; continue;
+    }
+    if (block && text.startsWith(block[0], i)) {
+      const end = text.indexOf(block[1], i + block[0].length);
+      const stop = end === -1 ? n : end + block[1].length;
+      out += text.slice(i, stop).replace(/[^\r\n]/g, ' ');
+      i = stop; continue;
+    }
+    if (text.startsWith(lc, i)) {
+      while (i < n && text[i] !== '\n') { out += text[i] === '\r' ? '\r' : ' '; i++; }
+      continue;
+    }
+    if (c === '"' || c === "'" || (c === '`' && lc === '//')) quote = c;
+    out += c; i++;
+  }
+  return out;
+}
 
 function walk(dir, base = dir, out = []) {
   let entries;
@@ -128,8 +164,11 @@ function classifyFile(file, text, source, target) {
 
   if (text && !sameEngine) {
     const textLines = text.split(/\r?\n/);
-    for (const [domain, re, cls, note] of API_PATTERNS) {
-      const idx = textLines.findIndex((l) => re.test(l));
+    const codeLines = stripComments(text, ext).split(/\r?\n/);
+    for (const [domain, re, cls, note, engines] of API_PATTERNS) {
+      // Only apply patterns that belong to the detected source engine (all of them if unknown).
+      if (source && engines && !engines.includes(source)) continue;
+      const idx = codeLines.findIndex((l) => re.test(l));
       if (idx === -1) continue;
       evidence.push({ domain, pattern: String(re), line: idx + 1, snippet: textLines[idx].trim().slice(0, 160), classification: cls, note });
       if (CLASS_RANK[cls] > CLASS_RANK[classification]) classification = cls;
@@ -260,4 +299,4 @@ function renderMarkdown(report) {
   return lines.join('\n');
 }
 
-module.exports = { auditProject, detectEngine, classifyFile, renderMarkdown, renderTaskPlan, ENGINES, API_PATTERNS };
+module.exports = { stripComments, auditProject, detectEngine, classifyFile, renderMarkdown, renderTaskPlan, ENGINES, API_PATTERNS };

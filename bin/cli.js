@@ -7,7 +7,7 @@ const { auditProject, renderMarkdown, renderTaskPlan } = require('../src/index.j
 const HELP = `engine-portability-auditor — audit how hard a Unity/Godot/Roblox project is to port.
 
 Usage:
-  engine-portability-auditor scan <dir> [--target godot|unity|roblox] [--json] [--md] [--plan] [--out-dir <dir>]
+  engine-portability-auditor scan <dir> [--target godot|unity|roblox] [--json] [--md] [--plan] [--out-dir <dir>] [--max-hours <n>]
 
 Options:
   --target <engine>  Target engine (unity, godot, roblox)
@@ -15,6 +15,7 @@ Options:
   --md               Print the report as Markdown
   --plan             Print an AI/engineer task plan (Markdown)
   --out-dir <dir>    Write report.json, report.md and task-plan.md into <dir>
+  --max-hours <n>    CI gate: exit 3 if the likely effort estimate exceeds <n> hours
   -h, --help         Show this help
 `;
 
@@ -25,11 +26,20 @@ function main(argv) {
   let dir = null; const opts = {};
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
-    if (a === '--target') opts.target = rest[++i];
+    if (a === '--target' || a === '--out-dir' || a === '--max-hours') {
+      const v = rest[++i];
+      if (v === undefined || v.startsWith('--')) { process.stderr.write(`${a} requires a value.\n`); return 2; }
+      if (a === '--target') opts.target = v;
+      else if (a === '--out-dir') opts.outDir = v;
+      else {
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0) { process.stderr.write(`--max-hours expects a non-negative number, got "${v}".\n`); return 2; }
+        opts.maxHours = n;
+      }
+    }
     else if (a === '--json') opts.json = true;
     else if (a === '--md') opts.md = true;
     else if (a === '--plan') opts.plan = true;
-    else if (a === '--out-dir') opts.outDir = rest[++i];
     else if (a === '-h' || a === '--help') { process.stdout.write(HELP); return 0; }
     else if (!a.startsWith('-') && !dir) dir = a;
     else { process.stderr.write(`Unexpected argument "${a}".\n`); return 2; }
@@ -59,6 +69,10 @@ function main(argv) {
       'Use --md for the full report, --json for machine-readable output, --plan for an AI task plan.',
       '',
     ].join('\n'));
+  }
+  if (opts.maxHours !== undefined && report.summary.estimatedEffortHours.likely > opts.maxHours) {
+    process.stderr.write(`Effort gate failed: likely ~${report.summary.estimatedEffortHours.likely}h exceeds --max-hours ${opts.maxHours}.\n`);
+    return 3;
   }
   return 0;
 }
